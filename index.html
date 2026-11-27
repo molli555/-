@@ -282,6 +282,476 @@ function go(where){
  ({home,phone,map,journal,cafe,job,sea,park,shop,town}[where]||home)();
 }
 load();update();home();
+ 
+/* ==========================================
+   ДЕЛО №001 — КОШЕЛЁК БЕЗ ВЛАДЕЛЬЦА
+   Дополнение к Илья Пиздочес: Алсанджак
+   ========================================== */
+
+load();
+
+state.case001 = state.case001 || {
+  started:false,
+  wallet:"found",
+  clues:[],
+  suspicion:0,
+  nadirTrust:0,
+  fatmaTrust:0,
+  policeAttention:0,
+  observerAlert:0,
+  decisions:[],
+  completed:false,
+  ending:"",
+  delayedEvent:false
+};
+
+const caseData = state.case001;
+
+function caseLog(text){
+  log("Дело №001: "+text);
+  save();
+}
+
+function caseClue(id){
+  if(!caseData.clues.includes(id)){
+    caseData.clues.push(id);
+    caseLog("Найдена улика: "+({
+      receipt:"Чек из кафе",
+      key:"Ключ №17",
+      photo:"Фотография здания",
+      note:"Записка о встрече"
+    }[id] || id));
+  }
+}
+
+function caseDecision(id, text){
+  if(!caseData.decisions.includes(id)){
+    caseData.decisions.push(id);
+  }
+  caseLog(text);
+}
+
+function caseStart(){
+  caseData.started=true;
+  state.mission="Расследовать происхождение найденного кошелька";
+  save();
+
+  scene(
+    "Дело №001 — Кошелёк без владельца",
+    "11:40. Парк Алсанджака. На скамейке лежит старый коричневый кошелёк. Вокруг никого. На другой стороне дороги стоит мужчина в серой куртке. Он смотрит прямо на тебя.",
+    "👛 🌳 👁️",
+    "ПАРК · АЛСАНДЖАК",
+    [
+      {label:"🔎 Осмотреть кошелёк",run:caseInspect},
+      {label:"👁️ Посмотреть на мужчину",run:caseObserver},
+      {label:"🚶 Уйти, оставив кошелёк",run:()=>{
+        caseData.wallet="left";
+        caseData.suspicion+=5;
+        caseDecision("leave","Илья оставил кошелёк на скамейке.");
+        caseData.delayedEvent=true;
+        caseHub();
+      }},
+      {label:"📜 Журнал расследования",run:caseJournal}
+    ]
+  );
+}
+
+function caseInspect(){
+  caseData.wallet="taken";
+  caseDecision("take","Илья забрал кошелёк для изучения.");
+
+  scene(
+    "Содержимое кошелька",
+    "Внутри 340 лир, банковская карта без имени, чек из кафе, ключ с биркой №17, старая фотография здания и записка: «Встреча перенесена. Не приходи один».",
+    "👛 🔑 📷",
+    "РАССЛЕДОВАНИЕ · УЛИКИ",
+    [
+      {label:"🧾 Изучить чек",run:()=>caseItem("receipt")},
+      {label:"🔑 Изучить ключ №17",run:()=>caseItem("key")},
+      {label:"📷 Изучить фотографию",run:()=>caseItem("photo")},
+      {label:"📝 Прочитать записку",run:()=>caseItem("note")},
+      {label:"💳 Проверить банковскую карту",run:()=>{
+        caseDecision("card","Илья изучил банковскую карту.");
+        caseData.suspicion+=3;
+        scene("Банковская карта","На карте нет имени. Только последние четыре цифры: 0717. На обратной стороне написано: «Не использовать после полуночи».","💳","УЛИКА",[
+          {label:"Записать цифры",run:()=>{caseClue("card");caseInspect()}},
+          {label:"Попробовать найти владельца",run:()=>{caseData.policeAttention+=5;caseClue("card");caseInspect()}}
+        ]);
+      }},
+      {label:"📜 Вернуться к делу",run:caseHub}
+    ]
+  );
+}
+
+function caseItem(id){
+  const items={
+    receipt:{
+      title:"Чек из кафе",
+      desc:"Чек датирован вчерашним вечером, 21:15. Название кафе почти стёрлось. На обратной стороне ручкой написано: N. Demir.",
+      emoji:"🧾",
+      buttons:[
+        {label:"Записать имя Надира",run:()=>{caseClue("receipt");caseData.suspicion+=2;caseInspect()}},
+        {label:"Спрятать чек",run:()=>{caseDecision("hide_receipt","Илья спрятал чек.");caseInspect()}}
+      ]
+    },
+    key:{
+      title:"Ключ №17",
+      desc:"Старый металлический ключ. На бирке выбито число 17. Похоже, он подходит к камере хранения или двери небольшого помещения.",
+      emoji:"🔑",
+      buttons:[
+        {label:"Записать улику",run:()=>{caseClue("key");caseData.suspicion+=2;caseInspect()}},
+        {label:"Попробовать найти замок",run:()=>{caseClue("key");caseDecision("search_key","Илья решил найти замок №17.");state.mission="Найти помещение с замком №17";caseHub()}}
+      ]
+    },
+    photo:{
+      title:"Фотография здания",
+      desc:"Старое здание с закрытыми окнами. На заднем плане видна часть моря. В углу фотографии написано: «17 / A». Илья почему-то чувствует, что уже видел это место.",
+      emoji:"📷",
+      buttons:[
+        {label:"Добавить в журнал",run:()=>{caseClue("photo");caseInspect()}},
+        {label:"Сравнить с фотографиями телефона",run:()=>{caseClue("photo");caseDecision("phone_photo","Илья проверил галерею телефона.");caseData.suspicion+=4;scene("Совпадение?","В телефоне есть похожий снимок. Дата фотографии — три года назад. Илья не помнит, чтобы когда-либо бывал здесь.","📱","СТРАННОЕ СОВПАДЕНИЕ",[{label:"Сохранить находку",run:caseHub}])}}
+      ]
+    },
+    note:{
+      title:"Записка",
+      desc:"«Встреча перенесена. Не приходи один». Почерк неровный. Под текстом виден номер телефона, последние цифры — 4412.",
+      emoji:"📝",
+      buttons:[
+        {label:"Записать номер",run:()=>{caseClue("note");caseInspect()}},
+        {label:"Позвонить прямо сейчас",run:()=>{caseClue("note");caseCall}}
+      ]
+    }
+  };
+
+  const item=items[id];
+  scene(item.title,item.desc,item.emoji,"УЛИКА · ДЕЛО №001",item.buttons.concat([
+    {label:"⬅️ Назад к уликам",run:caseInspect}
+  ]));
+}
+
+function caseHub(){
+  const c=caseData;
+  const clues=c.clues.length;
+
+  scene(
+    "Расследование продолжается",
+    "Илья пока не знает, кому принадлежал кошелёк. Но несколько деталей уже не дают ему покоя. Что делать дальше?",
+    "🕵️ 👛",
+    "АЛСАНДЖАК · ДЕЛО №001",
+    [
+      {label:"🔎 Ещё раз изучить улики",run:caseInspect},
+      {label:"☕ Найти Надира в кафе",run:caseNadir},
+      {label:"🏠 Поговорить с Фатмой",run:caseFatma},
+      {label:"👁️ Проследить за наблюдателем",run:caseObserver},
+      {label:"📞 Позвонить по записке",run:caseCall},
+      {label:"🚓 Отнести информацию в полицию",run:casePolice},
+      {label:"💰 Забрать 340 лир",run:()=>{
+        if(c.decisions.includes("money")){caseHub();return}
+        state.money+=340;
+        c.suspicion+=12;
+        c.wallet="money_taken";
+        caseDecision("money","Илья забрал 340 лир из кошелька.");
+        caseHub();
+      }},
+      {label:"🗑️ Выбросить кошелёк",run:()=>{
+        c.wallet="discarded";
+        c.observerAlert+=10;
+        caseDecision("discard","Илья выбросил кошелёк.");
+        c.delayedEvent=true;
+        caseHub();
+      }},
+      {label:"📜 Журнал расследования",run:caseJournal},
+      {label:"🚶 Пока отложить дело",run:()=>{
+        caseDecision("pause","Илья отложил расследование.");
+        c.delayedEvent=true;
+        go("map");
+      }}
+    ]
+  );
+}
+
+function caseNadir(){
+  scene(
+    "Кафе «Уставший осьминог»",
+    "За стойкой Надир протирает чашку. Увидев чек, он на секунду перестаёт двигаться. «Где ты это взял?»",
+    "☕ 🐙",
+    "КАФЕ · АЛСАНДЖАК",
+    [
+      {label:"Показать чек и спросить прямо",run:()=>{
+        caseClue("receipt");
+        caseData.nadirTrust+=8;
+        caseData.suspicion+=5;
+        caseDecision("nadir_direct","Илья прямо спросил Надира о чеке.");
+        caseNadirTalk("Надир вздыхает: «Этот человек приходил вчера. Он спрашивал про помещение номер семнадцать. Потом ушёл. Больше я его не видел».");
+      }},
+      {label:"Сказать, что кошелёк принадлежит полиции",run:()=>{
+        caseData.nadirTrust-=8;
+        caseData.policeAttention+=3;
+        caseDecision("nadir_lie","Илья солгал Надиру о полиции.");
+        caseNadirTalk("«Полиция? Тогда почему ты пришёл ко мне один?» Надир больше не улыбается.");
+      }},
+      {label:"Предложить 100 лир за информацию",run:()=>{
+        if(state.money<100){alert("Не хватает 100 лир.");return}
+        state.money-=100;
+        caseData.nadirTrust+=5;
+        caseDecision("nadir_pay","Илья заплатил Надиру за информацию.");
+        caseNadirTalk("«Хорошо. Вчера здесь был человек. Он оставил ключ. И очень просил никому его не отдавать».");
+      }},
+      {label:"Сделать вид, что это обычный чек",run:()=>{
+        caseData.nadirTrust+=2;
+        caseDecision("nadir_casual","Илья притворился, что ничего не знает.");
+        caseNadirTalk("Надир расслабляется. «Тогда выпей кофе. Сегодня он даже почти свежий».");
+      }},
+      {label:"Уйти",run:caseHub}
+    ]
+  );
+}
+
+function caseNadirTalk(text){
+  scene("Надир Демир",text,"🧔","ДИАЛОГ · КАФЕ",[
+    {label:"Спросить про помещение №17",run:()=>{
+      caseData.nadirTrust+=3;
+      caseDecision("ask_room","Илья расспросил Надира о помещении №17.");
+      caseNadirTalk("«Старое здание у дороги. Но я бы туда не ходил. Там давно никто не живёт. По крайней мере, официально».");
+    }},
+    {label:"Спросить, кто был с ним",run:()=>{
+      caseData.nadirTrust+=2;
+      caseNadirTalk("«Мужчина в серой куртке. Высокий. Говорил мало. Смотрел на дверь, будто ждал кого-то».");
+    }},
+    {label:"Попросить номер телефона",run:()=>{
+      caseData.nadirTrust-=2;
+      caseNadirTalk("«Нет. Я не раздаю чужие номера. Особенно людям, которые приходят с чужими кошельками».");
+    }},
+    {label:"Поблагодарить и уйти",run:caseHub}
+  ]);
+}
+
+function caseFatma(){
+  scene(
+    "Дом Фатмы",
+    "Фатма открывает дверь не сразу. За её спиной слышно телевизор. «Если ты пришёл из-за того чёрного автомобиля, я ничего не видела».",
+    "🏠 👵",
+    "АЛСАНДЖАК · СОСЕДСТВО",
+    [
+      {label:"Спросить про чёрный автомобиль",run:()=>{
+        caseData.fatmaTrust+=8;
+        caseDecision("fatma_car","Илья расспросил Фатму о чёрном автомобиле.");
+        caseFatmaTalk("«Он стоял возле парка вчера. Долго. Потом вышел мужчина и выбросил что-то в урну. Или не выбросил. У меня очки были на кухне».");
+      }},
+      {label:"Показать фотографию",run:()=>{
+        caseClue("photo");
+        caseData.fatmaTrust+=5;
+        caseDecision("fatma_photo","Илья показал Фатме фотографию.");
+        caseFatmaTalk("«Это здание? Я знаю его. Там раньше жил человек, который никогда не открывал окна».");
+      }},
+      {label:"Предложить ей деньги за информацию",run:()=>{
+        if(state.money<50){alert("Не хватает 50 лир.");return}
+        state.money-=50;
+        caseData.fatmaTrust+=4;
+        caseFatmaTalk("«За деньги я могу вспомнить даже то, чего не видела. Но сейчас скажу правду: мужчина был в серой куртке».");
+      }},
+      {label:"Поблагодарить и уйти",run:caseHub}
+    ]
+  );
+}
+
+function caseFatmaTalk(text){
+  scene("Фатма",text,"👵","ДИАЛОГ · СОСЕДСТВО",[
+    {label:"Спросить, куда уехала машина",run:()=>{
+      caseData.fatmaTrust+=2;
+      caseFatmaTalk("«В сторону старой дороги. Но номер я не запомнила. Кажется, там было две семёрки. Или это был номер автобуса».");
+    }},
+    {label:"Спросить про ключ №17",run:()=>{
+      caseClue("key");
+      caseFatmaTalk("«Семнадцать? Там есть старые кладовки. Мой покойный муж всё нумеровал. Даже огурцы».");
+    }},
+    {label:"Уйти",run:caseHub}
+  ]);
+}
+
+function caseObserver(){
+  caseData.observerAlert+=5;
+  scene(
+    "Человек в серой куртке",
+    "Незнакомец стоит у магазина. Когда Илья подходит ближе, мужчина отворачивается и начинает идти в сторону дороги.",
+    "🧥 👁️",
+    "УЛИЦА · АЛСАНДЖАК",
+    [
+      {label:"Тихо проследить за ним",run:()=>{
+        caseData.suspicion+=8;
+        caseDecision("follow","Илья проследил за человеком в серой куртке.");
+        scene("Старая дорога","Мужчина заходит в небольшое здание и исчезает за металлической дверью. На двери видна цифра 17.","🚪","СТАРАЯ ДОРОГА",[
+          {label:"Запомнить адрес",run:()=>{caseClue("key");caseHub()}},
+          {label:"Попытаться войти",run:()=>{
+            caseData.observerAlert+=15;
+            caseData.suspicion+=10;
+            caseDecision("door_attempt","Илья попытался войти вслед за незнакомцем.");
+            scene("Закрытая дверь","Дверь заперта. Изнутри слышится голос: «Он уже здесь». Затем тишина.","🚪","СТАРАЯ ДОРОГА",[{label:"Отступить",run:caseHub}]);
+          }}
+        ]);
+      }},
+      {label:"Окликнуть его",run:()=>{
+        caseData.observerAlert+=12;
+        caseDecision("call_observer","Илья окликнул незнакомца.");
+        scene("Разговор на улице","Мужчина медленно поворачивается: «Ты всё-таки нашёл кошелёк. Значит, они ошиблись».","🧥","УЛИЦА",[
+          {label:"Кто вы?",run:()=>caseObserverDialogue("«Неважно. Важно, что ты не должен открывать дверь номер семнадцать»")},
+          {label:"Откуда вы знаете моё имя?",run:()=>caseObserverDialogue("«Я знал тебя до того, как ты сам себя узнал»")},
+          {label:"Попытаться задержать его",run:()=>{
+            caseData.observerAlert+=20;
+            caseDecision("grab_observer","Илья попытался задержать незнакомца.");
+            caseObserverDialogue("Мужчина вырывается и убегает. На земле остаётся бумажка с номером 4412.");
+          }}
+        ]);
+      }},
+      {label:"Сделать вид, что не заметил",run:()=>{caseDecision("ignore_observer","Илья проигнорировал наблюдателя.");caseHub()}}
+    ]
+  );
+}
+
+function caseObserverDialogue(text){
+  scene("Незнакомец",text,"👁️","РАЗГОВОР",[
+    {label:"Потребовать объяснений",run:()=>{
+      caseData.suspicion+=10;
+      caseObserverDialogue("«Ты задаёшь вопросы, на которые сам когда-то запретил отвечать».");
+    }},
+    {label:"Предложить обмен информацией",run:()=>{
+      caseDecision("observer_deal","Илья предложил незнакомцу сделку.");
+      caseObserverDialogue("«Завтра. В 21:15. У моря. Приходи один».");
+    }},
+    {label:"Отпустить его",run:caseHub}
+  ]);
+}
+
+function caseCall(){
+  caseData.suspicion+=5;
+  caseDecision("phone_call","Илья позвонил по номеру из записки.");
+  scene(
+    "Звонок · 4412",
+    "Долгие гудки. Затем мужской голос: «Кошелёк у тебя?» Илья молчит. «Тогда слушай внимательно. Не открывай дверь номер семнадцать». Связь обрывается.",
+    "📞",
+    "НЕИЗВЕСТНЫЙ АБОНЕНТ",
+    [
+      {label:"Перезвонить",run:()=>{
+        caseData.suspicion+=8;
+        scene("Номер недоступен","Абонент выключил телефон. Но через несколько секунд приходит сообщение: «Мы уже разговаривали».","📱","ТЕЛЕФОН",[{label:"Сохранить сообщение",run:()=>{caseClue("note");caseHub()}}]);
+      }},
+      {label:"Отправить сообщение «Кто вы?»",run:()=>{
+        caseData.observerAlert+=5;
+        caseHub();
+        state.messages.push(["Неизвестный","Не задавай вопросов, на которые не готов услышать ответ."]);
+        update();
+      }},
+      {label:"Больше не звонить",run:caseHub}
+    ]
+  );
+}
+
+function casePolice(){
+  caseData.policeAttention+=15;
+  caseDecision("police","Илья обратился в полицию.");
+  scene(
+    "Полицейский участок",
+    "Дежурный внимательно изучает фотографию. «Откуда у вас это? И почему вы спрашиваете про номер семнадцать?»",
+    "🚓 📄",
+    "ПОЛИЦИЯ",
+    [
+      {label:"Рассказать всё",run:()=>{
+        caseData.policeAttention+=5;
+        caseData.suspicion=Math.max(0,caseData.suspicion-5);
+        caseDecision("police_truth","Илья рассказал правду.");
+        scene("Протокол принят","Дежурный записывает заявление. «Если увидите этого человека, сразу сообщите. И пока не ходите к старому зданию».","📄","ПОЛИЦИЯ",[{label:"Вернуться к делу",run:caseHub}]);
+      }},
+      {label:"Скрыть, откуда кошелёк",run:()=>{
+        caseData.policeAttention+=15;
+        caseDecision("police_lie","Илья скрыл часть обстоятельств.");
+        scene("Дополнительные вопросы","Полицейский просит оставить номер телефона. «Мы с вами ещё поговорим».","🚓","ПОЛИЦИЯ",[{label:"Уйти",run:caseHub}]);
+      }},
+      {label:"Передать только фотографию",run:()=>{
+        caseData.policeAttention+=3;
+        caseDecision("police_photo","Илья передал полиции фотографию.");
+        caseHub();
+      }}
+    ]
+  );
+}
+
+function caseJournal(){
+  const c=caseData;
+  const names={
+    receipt:"Чек из кафе",
+    key:"Ключ №17",
+    photo:"Фотография здания",
+    note:"Записка с номером",
+    card:"Банковская карта"
+  };
+  const found=c.clues.map(x=>names[x]||x).join(", ")||"Пока нет";
+  const decisions=c.decisions.length;
+
+  scene(
+    "Журнал расследования",
+    "Найденные улики: "+found+". Принятых решений: "+decisions+". Доверие Надира: "+c.nadirTrust+". Доверие Фатмы: "+c.fatmaTrust+".",
+    "📜 🔍",
+    "ЛИЧНЫЙ АРХИВ ИЛЬИ",
+    [
+      {label:"Вернуться к расследованию",run:caseHub},
+      {label:"Посмотреть скрытые показатели",run:()=>{
+        scene("Скрытые показатели","Подозрение: "+c.suspicion+"/100. Внимание полиции: "+c.policeAttention+"/100. Настороженность наблюдателя: "+c.observerAlert+"/100. Найдено улик: "+c.clues.length+".","📊","СЛУЖЕБНАЯ ИНФОРМАЦИЯ",[{label:"Назад",run:caseJournal}]);
+      }},
+      {label:"Закрыть журнал",run:()=>go("map")}
+    ]
+  );
+}
+
+/* Кнопка расследования в нижней навигации */
+(function installCaseButton(){
+  const nav=document.querySelector(".nav");
+  if(!nav || document.getElementById("case001nav")) return;
+  const btn=document.createElement("button");
+  btn.id="case001nav";
+  btn.textContent="🕵️ Дело №001";
+  btn.onclick=caseHub;
+  nav.appendChild(btn);
+})();
+
+/* События, возникающие после паузы */
+const oldSleep001=sleep;
+sleep=function(){
+  oldSleep001();
+  const c=caseData;
+  if(c.delayedEvent && !c.completed){
+    c.delayedEvent=false;
+    if(c.wallet==="left"){
+      c.suspicion+=8;
+      state.news="В парке Алсанджака нашли пустой кошелёк. Свидетели говорят о мужчине в серой куртке.";
+      state.messages.push(["Неизвестный","Ты мог просто пройти мимо. Но ты заметил слишком много."]);
+      caseLog("Пока Илья спал, кошелёк исчез.");
+    }else if(c.wallet==="discarded"){
+      state.news="У мусорных баков найден старый кошелёк. Кто-то искал его всю ночь.";
+      caseLog("Кошелёк нашли другие люди.");
+    }else{
+      state.news="В Алсанджаке кто-то спрашивал Илью. Никто не знает зачем.";
+      state.messages.push(["Неизвестный","Мы знаем, что ты начал расследование."]);
+      caseLog("Неизвестные проявили интерес к расследованию.");
+    }
+    update();
+  }
+};
+
+function caseFinish(ending){
+  caseData.completed=true;
+  caseData.ending=ending;
+  state.mission="Дело №001 завершено. Последствия ещё впереди.";
+  caseLog("Расследование завершено. Итог: "+ending);
+  scene("Дело №001 — промежуточный итог",ending,"📁","АРХИВ РАССЛЕДОВАНИЙ",[
+    {label:"Открыть журнал",run:caseJournal},
+    {label:"Продолжить жизнь в Алсанджаке",run:()=>go("map")}
+  ]);
+}
+
+/* Сохраняем исходную игру и запускаем её */
+update();
+home();
+
 </script>
 </body>
 </html>
