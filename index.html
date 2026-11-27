@@ -1,1 +1,288 @@
 
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Илья Пиздочес: Алсанджак</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101b27;color:#f5eee2;font-family:Georgia,serif}
+button{cursor:pointer;font:inherit}
+.app{max-width:760px;margin:auto;min-height:100vh;background:#172738;padding:16px}
+.top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #536170;padding:8px 0 14px}
+.logo{font-size:19px;font-weight:bold;letter-spacing:1px}
+.day{font:12px Arial;color:#c5b69d;text-align:right}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:14px 0}
+.stat{background:#24394c;border:1px solid #536170;border-radius:10px;padding:9px 5px;text-align:center}
+.stat b{display:block;font: bold 17px Arial;color:#f3d49a}
+.stat small{font:10px Arial;color:#c5cbd0}
+.mission{background:#3a342b;border:1px solid #a58a5d;padding:13px;border-radius:12px;margin:12px 0}
+.mission small{color:#e6c98d;font:11px Arial;text-transform:uppercase}
+.mission strong{display:block;margin-top:6px;font-size:17px}
+.scene{background:#263b4d;border:1px solid #627282;border-radius:15px;overflow:hidden;margin-top:14px}
+.picture{height:190px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:64px;background:linear-gradient(140deg,#bd956b,#45687a 65%,#203c50)}
+.picture span{filter:drop-shadow(0 3px 5px #333)}
+.content{padding:17px}
+h1{font-size:25px;margin:0 0 10px}
+p{line-height:1.5;color:#e0ded7}
+.location{font:11px Arial;color:#e5c994;text-transform:uppercase;letter-spacing:1px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:16px}
+.btn{border:1px solid #7f8c93;background:#344e60;color:#fff;padding:13px 10px;border-radius:9px;text-align:left;font-size:14px}
+.btn:active{transform:scale(.98)}
+.btn.gold{background:#846a42;border-color:#d1b27a}
+.btn.red{background:#663d3c}
+.btn.full{grid-column:1/-1}
+.nav{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:14px 0}
+.nav button{background:#203447;color:#e9dfce;border:1px solid #526579;border-radius:9px;padding:11px 3px;font:12px Arial}
+.panel{background:#203447;border:1px solid #526579;border-radius:12px;padding:14px;margin-top:12px}
+.panel h3{margin:0 0 10px;color:#f0d19b}
+.entry{padding:10px 0;border-bottom:1px solid #506071;line-height:1.45}
+.entry:last-child{border:0}
+.muted{color:#aab6c0;font-size:13px}
+.phone{background:#101b27;border:1px solid #607080;border-radius:18px;padding:12px}
+.msg{background:#344a5b;padding:11px;border-radius:12px;margin:8px 0;max-width:90%;line-height:1.4}
+.msg.me{margin-left:auto;background:#715d43}
+.hidden{display:none}
+.footer{font:11px Arial;color:#9aa8b1;text-align:center;margin:20px 0 8px}
+@media(max-width:420px){.stats{grid-template-columns:repeat(2,1fr)}.picture{height:155px}.actions{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+ <div class="top">
+  <div class="logo">🏝️ АЛСАНДЖАК<br><span style="font-size:11px;color:#d3b780">ДЕЛО ГОСУДАРСТВЕННОЙ ВАЖНОСТИ</span></div>
+  <div class="day" id="clock">ДЕНЬ 1 · 08:00<br>СЕВЕРНЫЙ КИПР</div>
+ </div>
+
+ <div class="stats">
+  <div class="stat"><b id="money">650 ₺</b><small>ДЕНЬГИ</small></div>
+  <div class="stat"><b id="energy">86</b><small>ЭНЕРГИЯ</small></div>
+  <div class="stat"><b id="rep">3</b><small>РЕПУТАЦИЯ</small></div>
+  <div class="stat"><b id="absurd">12</b><small>АБСУРД</small></div>
+ </div>
+
+ <div class="mission">
+  <small>📌 ТЕКУЩАЯ МИССИЯ</small>
+  <strong id="mission">Найти кофе, который не требует заключения профсоюзного договора</strong>
+ </div>
+
+ <div class="scene">
+  <div class="picture" id="picture"><span>☀️ 🏚️ ☕</span></div>
+  <div class="content">
+   <div class="location" id="location">АЛСАНДЖАК · 08:00</div>
+   <h1 id="title">Доброе утро, Илья</h1>
+   <p id="description">Ты просыпаешься в Алсанджаке. За окном море, солнце и подозрительно громкий голубь. На счету 650 лир. В холодильнике половина лимона и документ неизвестного происхождения.</p>
+   <div class="actions" id="actions"></div>
+  </div>
+ </div>
+
+ <div class="nav">
+  <button onclick="go('home')">🏠 Домой</button>
+  <button onclick="go('phone')">📱 Телефон</button>
+  <button onclick="go('map')">🗺️ Куда идти</button>
+  <button onclick="go('journal')">📜 Дневник</button>
+ </div>
+
+ <div class="panel">
+  <h3>📡 Последние новости Алсанджака</h3>
+  <div id="news" class="entry">Муниципалитет временно запретил голубям собираться группами более трёх особей.</div>
+ </div>
+ <div class="footer">AL SANJAK LIFE SIMULATOR · СОХРАНЕНИЕ АВТОМАТИЧЕСКОЕ</div>
+</div>
+
+<script>
+const state={
+ day:1,time:8,money:650,energy:86,rep:3,absurd:12,
+ mission:"Найти кофе, который не требует заключения профсоюзного договора",
+ news:"Муниципалитет временно запретил голубям собираться группами более трёх особей.",
+ log:["Илья прибыл в Алсанджак.","Получено стартовое пособие: 650 лир."],
+ messages:[
+ ["Мама","Илюша, ты поел?"],
+ ["Неизвестный номер","Ваше присутствие замечено. Не покидайте район."],
+ ["Муниципалитет","Уважаемый гражданин, ваша пластиковая табуретка поставлена на учёт."]
+ ],
+ flags:{coffee:false,job:false,chair:false}
+};
+function save(){localStorage.setItem("ilyaAlsancakSave",JSON.stringify(state))}
+function load(){try{let s=JSON.parse(localStorage.getItem("ilyaAlsancakSave"));if(s)Object.assign(state,s)}catch(e){}}
+function update(){
+ document.getElementById("money").textContent=state.money+" ₺";
+ document.getElementById("energy").textContent=state.energy;
+ document.getElementById("rep").textContent=state.rep;
+ document.getElementById("absurd").textContent=state.absurd;
+ document.getElementById("mission").textContent=state.mission;
+ document.getElementById("clock").innerHTML="ДЕНЬ "+state.day+" · "+String(state.time).padStart(2,"0")+":00<br>СЕВЕРНЫЙ КИПР";
+ document.getElementById("news").textContent=state.news;
+ save();
+}
+function log(t){state.log.unshift("День "+state.day+", "+state.time+":00 — "+t);state.log=state.log.slice(0,35)}
+function change(m=0,e=0,r=0,a=0){
+ state.money=Math.max(0,state.money+m);
+ state.energy=Math.max(0,Math.min(100,state.energy+e));
+ state.rep+=r;state.absurd+=a;
+ state.time++;
+ if(state.time>=24){state.time=0;state.day++}
+ update();
+}
+function scene(title,desc,emoji,place,buttons){
+ document.getElementById("title").textContent=title;
+ document.getElementById("description").textContent=desc;
+ document.getElementById("picture").innerHTML="<span>"+emoji+"</span>";
+ document.getElementById("location").textContent=place;
+ const box=document.getElementById("actions");box.innerHTML="";
+ buttons.forEach((b,i)=>{
+ let el=document.createElement("button");el.className="btn"+(i===0?" gold":"");
+ el.textContent=b.label;el.onclick=b.run;box.appendChild(el);
+ });
+ update();
+}
+function home(){
+ scene("Добро пожаловать домой, Илья",
+ "Твоя квартира в Алсанджаке. На столе лежит подозрительная квитанция, в раковине — чашка, а за окном кто-то торгуется с котом.",
+ "🏠 🐈 ☀️","КВАРТИРА · АЛСАНДЖАК",[
+ {label:"☕ Выйти искать кофе",run:()=>go("cafe")},
+ {label:"📱 Проверить телефон",run:()=>go("phone")},
+ {label:"🛏️ Немного отдохнуть",run:()=>{change(0,15);log("Илья отдохнул.");home()}},
+ {label:"🗺️ Выйти на улицу",run:()=>go("map")}
+ ]);
+}
+function cafe(){
+ scene("Кафе «Уставший осьминог»",
+ "Бариста смотрит на тебя так, будто ты задолжал ему деньги ещё в прошлой жизни. На стене объявление: «Кофе выдаётся только после устного согласования с администрацией».",
+ "☕ 🐙","КАФЕ · АЛСАНДЖАК",[
+ {label:"☕ Купить кофе · 80 ₺",run:()=>{
+ if(state.money<80){alert("Не хватает денег!");return}
+ change(-80,12,0,1);state.flags.coffee=true;
+ state.mission="Найти подработку и заработать первые деньги";
+ state.news="Бариста признал Илью человеком после третьего кофе.";
+ log("Купил кофе за 80 лир. Бариста назвал его перспективным.");cafe();
+ }},
+ {label:"🗣️ Спросить о работе",run:()=>{
+ change(0,-4,1,2);log("Бариста предложил работу по наблюдению за кофемашиной.");
+ scene("Вакансия мечты","Требуется специалист по наблюдению за кофемашиной. Опыт не нужен. Ответственность — огромная. Зарплата обсуждается с кофемашиной.","🤖 ☕","КАФЕ · ВАКАНСИЯ",[
+ {label:"Согласиться",run:()=>{state.money+=180;state.flags.job=true;state.mission="Разобраться, почему кофемашина требует профсоюз";change(0,-10,2,5);log("Получил 180 лир за смену у кофемашины.");cafe()}},
+ {label:"Отказаться",run:()=>go("map")}
+ ]);
+ }},
+ {label:"🚶 Уйти",run:()=>go("map")}
+ ]);
+}
+function job(){
+ scene("Центр занятости",
+ "Внутри три стула, один принтер и сотрудник, который уже 14 лет находится на обеденном перерыве. На двери табличка: «Работа ищет вас. Не мешайте ей».",
+ "🏢 📄","ЦЕНТР ЗАНЯТОСТИ",[
+ {label:"📄 Подать заявление",run:()=>{
+ change(0,-8,1,3);state.money+=120;
+ log("Заявление принято. Выдано 120 лир за моральную стойкость.");
+ state.mission="Получить официальное удостоверение жителя Алсанджака";
+ job();
+ }},
+ {label:"🪑 Сесть на стул",run:()=>{
+ state.flags.chair=true;change(0,5,0,4);
+ state.news="Пластиковый стул официально признан временным исполняющим обязанности гражданина.";
+ state.mission="Познакомиться с новым гражданином — пластиковым стулом";
+ log("Илья познакомился со стулом. Стул не возражал.");job();
+ }},
+ {label:"🚶 Уйти",run:()=>go("map")}
+ ]);
+}
+function sea(){
+ scene("Побережье Алсанджака",
+ "Море спокойно. Вдалеке чайка несёт пакет с документами. Кажется, у неё дипломатическая неприкосновенность.",
+ "🌊 🏖️ 🐦","МОРЕ · АЛСАНДЖАК",[
+ {label:"🌊 Погулять у моря",run:()=>{change(0,14,0,1);log("Прогулка у моря восстановила силы.");sea()}},
+ {label:"🐦 Поговорить с чайкой",run:()=>{
+ change(0,-5,0,7);state.news="Чайка отказалась от интервью, сославшись на международное право.";
+ scene("Дипломатический инцидент","Чайка требует переговоров на нейтральной территории. У неё пакет, печать и очень серьёзный взгляд.","🐦 📜","ПОБЕРЕЖЬЕ",[
+ {label:"Признать её послом",run:()=>{state.rep+=2;state.absurd+=5;log("Чайка стала послом.");sea()}},
+ {label:"Попросить документы",run:()=>{state.money+=50;log("Чайка заплатила 50 лир за молчание.");sea()}}
+ ]);
+ }},
+ {label:"🚶 Вернуться",run:()=>go("map")}
+ ]);
+}
+function park(){
+ scene("Парк и муниципальная табуретка",
+ "В парке собрались три человека и одна табуретка. Табуретка явно главная. На дереве висит объявление о выборах председателя района.",
+ "🌳 🪑","ПАРК · АЛСАНДЖАК",[
+ {label:"🪑 Выступить перед табуреткой",run:()=>{change(0,-5,2,6);state.flags.chair=true;log("Илья произнёс речь перед табуреткой.");park()}},
+ {label:"🌳 Посидеть в тишине",run:()=>{change(0,12,0,0);log("Илья отдохнул в парке.");park()}},
+ {label:"🚶 Уйти",run:()=>go("map")}
+ ]);
+}
+function shop(){
+ scene("Супермаркет «Экономика»",
+ "Кассир предлагает скидку 4%, если ты докажешь, что являешься человеком. Рядом продаётся лимон по цене небольшого автомобиля.",
+ "🛒 🍋","СУПЕРМАРКЕТ",[
+ {label:"🍋 Купить лимон · 35 ₺",run:()=>{if(state.money<35){alert("Не хватает денег");return}change(-35,0,0,1);log("Куплен лимон.");shop()}},
+ {label:"🧾 Попросить скидку",run:()=>{change(0,-2,1,2);log("Кассир выдал скидку на воображаемую покупку.");shop()}},
+ {label:"🚶 Уйти",run:()=>go("map")}
+ ]);
+}
+function town(){
+ scene("Мэрия Алсанджака",
+ "Перед зданием стоит очередь из людей, голубей и одного человека в костюме холодильника. Охранник спрашивает цель визита.",
+ "🏛️ 🗂️","МЭРИЯ",[
+ {label:"📜 Получить удостоверение",run:()=>{
+ change(0,-10,2,5);state.mission="Стать официальным гражданином района";
+ log("Илья подал заявление на удостоверение жителя.");
+ scene("Заявление № 000-А","Сотрудник сообщил, что для удостоверения нужно подтвердить адрес, личность и наличие хотя бы одной пластиковой табуретки.","📑 🪑","МЭРИЯ",[
+ {label:"Предъявить табуретку",run:()=>{state.rep+=3;state.absurd+=4;state.mission="Найти следующую важную работу";change(0,-3,3,4);log("Табуретка принята как свидетель.");town()}},
+ {label:"Сказать, что она дома",run:()=>{change(0,-3,0,2);log("Заявление отправлено на дополнительную проверку.");town()}}
+ ]);
+ }},
+ {label:"🚶 Уйти",run:()=>go("map")}
+ ]);
+}
+function map(){
+ scene("Куда отправимся?",
+ "Алсанджак сегодня выглядит мирно. Но это только до первого звонка из муниципалитета. Выбирай место назначения.",
+ "🗺️ 🏝️","КАРТА РАЙОНА",[
+ {label:"☕ Кафе «Уставший осьминог»",run:()=>go("cafe")},
+ {label:"💼 Центр занятости",run:()=>go("job")},
+ {label:"🌊 Море",run:()=>go("sea")},
+ {label:"🌳 Парк",run:()=>go("park")},
+ {label:"🛒 Супермаркет",run:()=>go("shop")},
+ {label:"🏛️ Мэрия",run:()=>go("town")}
+ ]);
+}
+function phone(){
+ let html='<div class="phone"><div style="text-align:center;color:#e8cb94">📱 МОБИЛЬНЫЙ ТЕЛЕФОН ИЛЬИ</div>';
+ state.messages.forEach(m=>{html+='<div class="msg"><b>'+m[0]+'</b><br>'+m[1]+'</div>'});
+ html+='<div class="msg me">Илья: Я занят государственными делами.</div></div>';
+ scene("Телефон", "Входящие сообщения и важные уведомления.", "📱","ЛИЧНЫЕ СООБЩЕНИЯ",[
+ {label:"👩 Ответить маме",run:()=>{state.messages.push(["Илья","Да, мам, я поел. Почти."]);change(0,0,1,0);log("Илья ответил маме.");phone()}},
+ {label:"🏛️ Ответить муниципалитету",run:()=>{state.messages.push(["Илья","Моя табуретка находится под защитой международного права."]);change(0,0,0,4);log("Илья вступил в переписку с муниципалитетом.");phone()}},
+ {label:"📞 Позвонить неизвестному",run:()=>{
+ scene("Звонок с неизвестного номера","На том конце молчат. Потом тихий голос произносит: «Мы знаем, где вы покупаете лимоны».","📞 👁️","НЕИЗВЕСТНЫЙ АБОНЕНТ",[
+ {label:"Спросить кто это",run:()=>{change(0,-3,0,5);log("Неизвестный абонент бросил трубку.");phone()}},
+ {label:"Сказать «Алло, мама?»",run:()=>{change(0,0,0,2);log("Звонивший растерялся и отключился.");phone()}}
+ ]);
+ }},
+ {label:"Закрыть телефон",run:()=>go("home")}
+ ]);
+ document.getElementById("description").innerHTML=html;
+}
+function journal(){
+ let html=state.log.map(x=>'<div class="entry">'+x+'</div>').join("");
+ scene("Дневник Ильи", "История твоих великих и сомнительных достижений.", "📜","ЛИЧНЫЙ АРХИВ",[
+ {label:"🛏️ Завершить день",run:()=>sleep()},
+ {label:"🏠 На главную",run:()=>go("home")}
+ ]);
+ document.getElementById("description").innerHTML='<div class="panel">'+html+'</div>';
+}
+function sleep(){
+ state.day++;state.time=8;state.energy=Math.min(100,state.energy+35);
+ state.news=["В Алсанджаке обнаружен голубь с удостоверением личности.","Муниципалитет объявил понедельник днём официальной тишины.","Чайка подала заявку на гражданство.","Пластиковая табуретка отказалась от интервью.","В районе замечен подозрительный человек, покупающий два лимона."][Math.floor(Math.random()*5)];
+ log("Илья лёг спать. Начался новый день.");
+ update();home();
+}
+function go(where){
+ ({home,phone,map,journal,cafe,job,sea,park,shop,town}[where]||home)();
+}
+load();update();home();
+</script>
+</body>
+</html>
+
