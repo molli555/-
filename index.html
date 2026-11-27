@@ -637,7 +637,7 @@ function caseCall(){
       }},
       {label:"Отправить сообщение «Кто вы?»",run:()=>{
         caseData.observerAlert+=5;
-        caseHub();
+        caseCall();
         state.messages.push(["Неизвестный","Не задавай вопросов, на которые не готов услышать ответ."]);
         update();
       }},
