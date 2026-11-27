@@ -400,7 +400,7 @@ function caseItem(id){
       emoji:"🔑",
       buttons:[
         {label:"Записать улику",run:()=>{caseClue("key");caseData.suspicion+=2;caseInspect()}},
-        {label:"Попробовать найти замок",run:()=>{caseClue("key");caseDecision("search_key","Илья решил найти замок №17.");state.mission="Найти помещение с замком №17";caseHub()}}
+         {label:"Попробовать найти замок",run:()=>{caseClue("key");caseDecision("search_key","Илья решил найти замок №17.");state.mission="Найти помещение с замком №17";caseStorage17()}}
       ]
     },
     photo:{
